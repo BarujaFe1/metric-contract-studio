@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .contracts import ComparisonResult
 from . import __version__
+from .contracts import ComparisonResult
 
 _SEVERITY_LABEL = {"blocking": "BLOCKING", "warning": "WARNING", "info": "INFO"}
 
@@ -45,8 +45,12 @@ def render_markdown(result: ComparisonResult) -> str:
         )
         lines.append("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
         for metric in result.metrics:
+            row_format = (
+                "| {name} | {model} | {base} | {head} "
+                "| {delta} | {pct} | {atol} | {rtol} | {status} |"
+            )
             lines.append(
-                "| {name} | {model} | {base} | {head} | {delta} | {pct} | {atol} | {rtol} | {status} |".format(
+                row_format.format(
                     name=_fmt(metric.get("name")),
                     model=_fmt(metric.get("model")),
                     base=_fmt(metric.get("base_value")),

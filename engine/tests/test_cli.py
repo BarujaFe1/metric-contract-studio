@@ -75,6 +75,6 @@ class TestExecuteContract:
     def test_execute_signature_accepts_args_namespace(self, tmp_path: Path) -> None:
         from metricguard import cli
 
-        ns = cli.build_parser().parse_args(["--base", "HEAD"])
+        cli.build_parser().parse_args(["--base", "HEAD"])
         # _execute exists and is callable; heavy path is covered by integration tests.
         assert callable(cli._execute)

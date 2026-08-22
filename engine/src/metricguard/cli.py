@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .compare import compare_projects
 from .contracts import ComparisonResult, load_contracts
-from .dbt_runner import materialize_ref, build_project
+from .dbt_runner import build_project, materialize_ref
 from .report import render_json, render_markdown
 
 

@@ -79,7 +79,7 @@ def test_finding_and_comparison_result_are_frozen_dataclasses() -> None:
         message="duplicate grain",
         evidence={"duplicates": 2},
     )
-    result = ComparisonResult(
+    ComparisonResult(
         base_ref="base",
         head_ref="head",
         findings=[finding],

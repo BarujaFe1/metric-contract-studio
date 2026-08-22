@@ -170,7 +170,10 @@ def _stats(
         f"group by {grain_select} having count(*) > 1 order by __rows desc limit 5"
     ).fetchall()
     names = [*grain, "__rows"]
-    sample = [dict(zip(names, (float(v) if isinstance(v, float) else v for v in r))) for r in sample_rows]
+    sample = [
+        dict(zip(names, row, strict=True))
+        for row in sample_rows
+    ]
 
     value = float(row[0]) if row[0] is not None else 0.0
     return value, total, distinct, sample
