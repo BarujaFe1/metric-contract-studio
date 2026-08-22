@@ -54,10 +54,11 @@ Analytics engineers, data analysts e product analysts que precisam padronizar KP
 - Fluxo local de revisão: submeter → aprovar/rejeitar (simulado no browser, não multi-usuário)
 - Histórico de versões + diff de campos de governança
 - Geração de template SQL + export Markdown e YAML estilo dbt/MetricFlow (**documentação**, não execução)
+- **MetricGuard CI**: gate determinístico de PR — engine Python + dbt/DuckDB detecta violação de grain, fanout em JOINs e delta semântico de métricas, bloqueando com evidência por linha (`/gate`)
 - Caso de conflito: "taxa de conversão" do Marketing vs Product resolvida em um contrato (`/cases/conversion-conflict`)
 - Alertas críticos (ex.: taxa sem denominador)
 - 5 métricas demo SaaS/e-commerce no primeiro acesso
-- 20 testes Vitest da lógica de domínio + CI (lint/typecheck/test/build)
+- 28 testes Vitest + 52 testes pytest (incl. cenários golden G1–G6 contra builds reais de dbt)
 
 ### Escopo e limites (honestos)
 - Sem backend, auth ou colaboração multi-usuário (revisão é simulada localmente)
@@ -86,15 +87,16 @@ Analytics engineers, data analysts and product analysts who need KPI contracts b
 - Local review workflow: submit → approve/reject (browser-simulated, not multi-user)
 - Version history + governance-field diff
 - SQL template generation + Markdown export and dbt/MetricFlow-style YAML (**documentation**, not execution)
+- **MetricGuard CI**: deterministic PR gate — Python engine + dbt/DuckDB detects grain violations, fanout joins and semantic metric deltas, blocking merges with row-level evidence (`/gate`)
 - Conflict case: Marketing vs Product "conversion rate" resolved into one contract (`/cases/conversion-conflict`)
 - Critical alerts (e.g. rate without denominator)
 - Five SaaS/e-commerce demo metrics on first visit
-- 20 Vitest domain tests + CI (lint/typecheck/test/build)
+- 28 Vitest tests + 52 pytest tests (incl. golden scenarios G1–G6 against real dbt builds)
 
 ### Scope and honest limits
 - No backend, auth or multi-user collaboration (review is locally simulated)
-- SQL is documentation/template — **does not execute** in a warehouse
-- No dbt / MetricFlow / semantic-layer sync (YAML export is a template only)
+- SQL is documentation/template — **does not execute** against your warehouse (the engine runs only the synthetic demo project locally)
+- No dbt / MetricFlow / semantic-layer sync (YAML export is a template only; the gate targets local DuckDB)
 - Persistence is `localStorage` only
 
 ---
@@ -107,6 +109,46 @@ Analytics engineers, data analysts and product analysts who need KPI contracts b
 | **GitHub** | [https://github.com/BarujaFe1/metric-contract-studio](https://github.com/BarujaFe1/metric-contract-studio) |
 
 **How to try:** open the app → browse demo contracts → open maturity score → trigger a validation alert → resolve the conversion conflict case → submit for local review → check version diff → generate SQL template → export Markdown/dbt YAML.
+
+---
+
+## MetricGuard CI (the golden scenario)
+
+> **Mudei um JOIN. Nenhum teste quebrou. Minha receita quase dobrou.**
+> *I changed one JOIN. No test broke. My revenue almost doubled.*
+
+```sql
+-- valid SQL, green build, passing tests
+select o.*, t.tag
+from {{ ref('stg_orders') }} o
+left join {{ ref('customer_tags') }} t using (customer_id)
+```
+
+`customer_tags` has multiple rows per customer → every order duplicates →
+`net_revenue` reports **$1,200.00 → $2,000.00 (+66.7%)** while the pipeline
+stays green. MetricGuard blocks the PR with row-level evidence:
+
+- `GRAIN_DUPLICATES`: 18 rows vs 12 distinct `order_id` (sample table included)
+- `METRIC_DELTA`: +$800.00 / +66.7%, beyond ±$100.00 and ±2.0%
+- blast radius from the dbt manifest; exit code 1; no LLM involved
+
+Watch it in the [live demo](https://metric-contract-studio.vercel.app/gate) —
+two clicks: baseline healthy → apply fanout JOIN → blocked.
+
+### Engine quickstart
+
+```bash
+cd engine
+uv sync --frozen        # Python 3.12, dbt-core, dbt-duckdb (locked)
+uv run pytest -q        # 52 tests incl. real dbt builds (golden G1–G6)
+
+# reproduce the gate yourself against any ref:
+uv run metricguard --repo-root .. --base <git-ref> --output-md report.md
+```
+
+Method, tolerance semantics and honest limits:
+[`docs/METRICGUARD_METHOD.md`](./docs/METRICGUARD_METHOD.md) ·
+implementation baseline: [`docs/IMPLEMENTATION_BASELINE.md`](./docs/IMPLEMENTATION_BASELINE.md)
 
 ---
 
@@ -143,18 +185,26 @@ Analytics engineers, data analysts and product analysts who need KPI contracts b
 ## Architecture
 
 ```txt
+engine/           Python deterministic gate (contracts, dbt_runner, compare,
+                  lineage, report, cli) + pytest suite (unit/integration/golden)
+fixtures/
+  dbt_demo/       synthetic dbt+DuckDB project (seeds, staging, mart)
+  scenarios/      switchable model variants (fanout_bad, big_delta, small_change)
+contracts/        metrics.yml — the executable contract file
+.github/workflows ci.yml (node quality) · metricguard.yml (PR gate)
 src/
-  app/            Next.js App Router pages (+ /cases/conversion-conflict)
-  components/     UI (forms, metrics, layout, export, approval, versions)
+  app/            Next.js App Router pages (+ /gate demo, + /cases/conversion-conflict)
+  components/     UI (forms, metrics, layout, export, approval, versions, metricguard)
   lib/            metric-model, validation, maturity-score, contract-diff,
                   contract-versions, sql-generator, markdown-export,
-                  dbt-export, conflict-case, schemas, storage, store
-  tests/          Vitest domain tests
-docs/             architecture, testing, deployment, methodology, handoff
+                  dbt-export, conflict-case, metricguard-demo (typed snapshots),
+                  schemas, storage, store
+  tests/          Vitest domain + snapshot tests
+docs/             architecture, testing, deployment, methodology, method, handoff
 assets/           icon, hero, screenshots
 ```
 
-Flow: edit contract → validate → score maturity → SQL template / Markdown / dbt YAML export → persist in browser storage.
+Flow: edit contract → validate → score maturity → SQL template / Markdown / dbt YAML export → persist in browser storage. In CI: build base vs head with dbt/DuckDB → enforce contracts → block or pass.
 
 Details: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
 
@@ -202,14 +252,17 @@ More: [`docs/TECHNICAL_DECISIONS.md`](./docs/TECHNICAL_DECISIONS.md)
 ## Roadmap
 
 - ~~Review workflow and contract versioning~~ → delivered as local simulation
+- ~~Connected quality checks~~ → delivered as MetricGuard CI (deterministic gate on synthetic demo)
 - Shared persistence (API + database) and real multi-user review
-- Wired semantic-layer sync and connected quality checks
+- Column-level lineage, more adapters/warehouses, ratio-metric contracts
 - Optional Playwright E2E path
 
 ---
 
 ## Documentation map
 
+- [`docs/METRICGUARD_METHOD.md`](./docs/METRICGUARD_METHOD.md)
+- [`docs/IMPLEMENTATION_BASELINE.md`](./docs/IMPLEMENTATION_BASELINE.md)
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
 - [`docs/TECHNICAL_DECISIONS.md`](./docs/TECHNICAL_DECISIONS.md)
 - [`docs/TESTING.md`](./docs/TESTING.md)
@@ -217,6 +270,23 @@ More: [`docs/TECHNICAL_DECISIONS.md`](./docs/TECHNICAL_DECISIONS.md)
 - [`docs/metric-contract-methodology.md`](./docs/metric-contract-methodology.md)
 - [`docs/portfolio-case.md`](./docs/portfolio-case.md)
 - [`docs/AUDIT_REPORT.md`](./docs/AUDIT_REPORT.md)
+
+---
+
+## What I learned (engineering judgment)
+
+- **The dangerous bugs are semantic, not syntactic.** A fanout JOIN compiles,
+  builds, and passes tests. Only a contract on grain + metric deltas catches
+  it — that is why the gate exists and why the demo leads with it.
+- **Determinism first, AI later.** The blocking path is pure Python over
+  manifests and DuckDB output; an LLM could explain findings afterwards but
+  must never decide them. G6 pins this.
+- **Tolerance policy is a product decision.** "All configured thresholds must
+  be exceeded" is conservative and debatable — so it is documented, tested,
+  and printed inside every finding instead of hidden in code.
+- **Recovering stranded work beat rewriting.** The governance branch supplied
+  CI, versioning and export foundations; the merge was validated before it
+  was trusted.
 
 ---
 
