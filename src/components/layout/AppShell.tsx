@@ -7,6 +7,7 @@ import { useMetricStore } from "@/lib/store";
 
 const NAV = [
   { href: "/", label: "Home" },
+  { href: "/gate", label: "CI gate demo" },
   { href: "/metrics", label: "Library" },
   { href: "/metrics/new", label: "New metric" },
   { href: "/cases/conversion-conflict", label: "Conflict case" },
