@@ -1,0 +1,85 @@
+{
+  "affected_assets": [
+    "model.metricguard_demo.mart_revenue"
+  ],
+  "base_ref": "32ce1e0",
+  "blocked": true,
+  "findings": [
+    {
+      "asset": "mart_revenue",
+      "code": "GRAIN_DUPLICATES",
+      "evidence": {
+        "distinct_grain_rows": 12,
+        "duplicate_sample": [
+          {
+            "__rows": 3,
+            "order_id": 1005
+          },
+          {
+            "__rows": 3,
+            "order_id": 1006
+          },
+          {
+            "__rows": 2,
+            "order_id": 1001
+          },
+          {
+            "__rows": 2,
+            "order_id": 1002
+          }
+        ],
+        "duplicated_rows": 6,
+        "grain": [
+          "order_id"
+        ],
+        "likely_cause": "fanout join (N:1 -> N:N)",
+        "total_rows": 18
+      },
+      "message": "grain ['order_id'] is not unique in 'mart_revenue': 18 rows but 12 distinct keys (6 duplicated)",
+      "severity": "blocking"
+    },
+    {
+      "asset": "mart_revenue",
+      "code": "METRIC_DELTA",
+      "evidence": {
+        "absolute_delta": 800.0,
+        "absolute_tolerance": 100.0,
+        "base_value": 1200.0,
+        "grain_clean": false,
+        "head_value": 2000.0,
+        "reasons": [
+          "absolute delta +800.00 exceeds \u00b1100.00",
+          "relative delta +66.7% exceeds \u00b12.0%"
+        ],
+        "relative_delta_pct": 66.66666666666666,
+        "relative_tolerance_pct": 2.0,
+        "rule": "gate breaches only when every configured tolerance is exceeded"
+      },
+      "message": "'net_revenue' changed +800.00 (1200.00 -> 2000.00); absolute delta +800.00 exceeds \u00b1100.00; relative delta +66.7% exceeds \u00b12.0% [gate breaches only when every configured tolerance is exceeded]",
+      "severity": "blocking"
+    }
+  ],
+  "head_ref": "demo/fanout-join",
+  "metrics": [
+    {
+      "absolute_delta": 800.0,
+      "absolute_tolerance": 100.0,
+      "base_value": 1200.0,
+      "grain": [
+        "order_id"
+      ],
+      "head_value": 2000.0,
+      "model": "mart_revenue",
+      "name": "net_revenue",
+      "owner": "analytics",
+      "relative_delta_pct": 66.66666666666666,
+      "relative_tolerance_pct": 2.0,
+      "semantic_metric": "revenue",
+      "severity": "blocking",
+      "status": "breach"
+    }
+  ],
+  "tool": "metricguard",
+  "verdict": "BLOCKED",
+  "version": "0.1.0"
+}

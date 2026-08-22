@@ -46,3 +46,15 @@ next-env.d.ts
 node_modules/
 target/
 .venv/
+
+# python / metricguard engine
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_tmp/
+.ruff_cache/
+engine/target/
+*.duckdb
+*.duckdb.wal
+logs/
+.metricguard-*

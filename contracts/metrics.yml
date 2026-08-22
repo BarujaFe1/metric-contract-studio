@@ -1,0 +1,10 @@
+version: 1
+metrics:
+  - name: net_revenue
+    owner: analytics
+    semantic_metric: revenue
+    model: mart_revenue
+    grain: [order_id]
+    absolute_tolerance: 100.0
+    relative_tolerance_pct: 2.0
+    severity: blocking

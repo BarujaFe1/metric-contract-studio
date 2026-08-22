@@ -77,6 +77,28 @@ export default function HomePage() {
         ))}
       </section>
 
+      <section className="surface flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-[var(--critical)] p-6 sm:p-8">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--critical)]">
+            New · MetricGuard CI
+          </p>
+          <h2 className="font-display mt-2 text-2xl tracking-tight sm:text-3xl">
+            Mudei um JOIN. Nenhum teste quebrou. Minha receita quase dobrou.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
+            See the deterministic gate block a PR where a valid-looking JOIN
+            fans orders out and inflates net_revenue by +66.7% — with row-level
+            evidence.
+          </p>
+        </div>
+        <Link
+          href="/gate"
+          className="rounded-md bg-[var(--critical)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+        >
+          Watch the gate block it →
+        </Link>
+      </section>
+
       <section className="surface grid gap-6 p-6 md:grid-cols-[1.1fr_0.9fr] md:p-8">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--ink-faint)]">

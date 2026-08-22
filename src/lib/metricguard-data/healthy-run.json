@@ -1,0 +1,29 @@
+{
+  "affected_assets": [],
+  "base_ref": "32ce1e0",
+  "blocked": false,
+  "findings": [],
+  "head_ref": "demo/baseline-healthy",
+  "metrics": [
+    {
+      "absolute_delta": 0.0,
+      "absolute_tolerance": 100.0,
+      "base_value": 1200.0,
+      "grain": [
+        "order_id"
+      ],
+      "head_value": 1200.0,
+      "model": "mart_revenue",
+      "name": "net_revenue",
+      "owner": "analytics",
+      "relative_delta_pct": 0.0,
+      "relative_tolerance_pct": 2.0,
+      "semantic_metric": "revenue",
+      "severity": "blocking",
+      "status": "ok"
+    }
+  ],
+  "tool": "metricguard",
+  "verdict": "PASSED",
+  "version": "0.1.0"
+}

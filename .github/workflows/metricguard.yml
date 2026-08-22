@@ -1,0 +1,113 @@
+name: MetricGuard CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  engine-quality:
+    name: Engine quality (ruff + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (locked)
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Tests (unit + integration + golden scenarios)
+        run: uv run pytest -q
+
+  metric-gate:
+    name: MetricGuard gate (base vs head)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run deterministic gate
+        id: gate
+        working-directory: engine
+        run: |
+          set +e
+          uv run --frozen metricguard \
+            --repo-root .. \
+            --base "origin/${{ github.base_ref }}" \
+            --head-ref-label "${{ github.sha }}" \
+            --output-md ../metricguard-report.md \
+            --output-json ../metricguard-report.json
+          EXIT_CODE=$?
+          echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+          exit ${EXIT_CODE}
+
+      - name: Upload report artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metricguard-report
+          path: |
+            metricguard-report.md
+            metricguard-report.json
+          if-no-files-found: ignore
+
+      - name: Publish PR comment (upsert)
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f metricguard-report.md ]; then
+            echo "No report produced (gate crashed before rendering)."
+            exit 0
+          fi
+          MARKER="<!-- metricguard-ci -->"
+          BODY="${MARKER}
+          $(cat metricguard-report.md)"
+
+          COMMENT_ID=$(curl -s \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            | jq -r '.[] | select(.body | startswith("<!-- metricguard-ci -->")) | .id' | head -n1)
+
+          if [ -n "${COMMENT_ID}" ] && [ "${COMMENT_ID}" != "null" ]; then
+            curl -s -X PATCH \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -d "$(jq -n --arg body "${BODY}" '{body: $body}')" \
+              "https://api.github.com/repos/${{ github.repository }}/issues/comments/${COMMENT_ID}" > /dev/null
+            echo "Updated comment ${COMMENT_ID}"
+          else
+            curl -s -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -d "$(jq -n --arg body "${BODY}" '{body: $body}')" \
+              "https://api.github.com/repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" > /dev/null
+            echo "Created new PR comment"
+          fi
