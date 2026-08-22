@@ -57,3 +57,4 @@ engine/target/
 *.duckdb
 *.duckdb.wal
 logs/
+.metricguard-*

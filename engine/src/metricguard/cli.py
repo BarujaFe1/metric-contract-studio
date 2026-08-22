@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -77,6 +78,13 @@ def _execute(args: argparse.Namespace) -> ComparisonResult:
 
 
 def run_command(args: argparse.Namespace) -> int:
+    # Windows consoles default to legacy codepages; reports contain UTF-8 glyphs.
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+        except Exception:  # pragma: no cover - exotic stream wrappers
+            pass
+
     result = _execute(args)
 
     markdown = render_markdown(result)
