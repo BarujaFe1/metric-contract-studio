@@ -150,6 +150,13 @@ Method, tolerance semantics and honest limits:
 [`docs/METRICGUARD_METHOD.md`](./docs/METRICGUARD_METHOD.md) ·
 implementation baseline: [`docs/IMPLEMENTATION_BASELINE.md`](./docs/IMPLEMENTATION_BASELINE.md)
 
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/screenshots/08-gate-baseline-healthy.png" alt="Gate baseline healthy" /><br /><sub><strong>Gate · baseline healthy (PASSED)</strong></sub></td>
+    <td width="50%"><img src="./assets/screenshots/09-gate-fanout-blocked.png" alt="Gate fanout blocked" /><br /><sub><strong>Gate · fanout JOIN → BLOCKED with evidence</strong></sub></td>
+  </tr>
+</table>
+
 ---
 
 ## Screenshots
