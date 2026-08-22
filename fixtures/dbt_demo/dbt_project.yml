@@ -1,0 +1,13 @@
+name: metricguard_demo
+version: 1.0.0
+config-version: 2
+
+profile: metricguard_demo
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  metricguard_demo:
+    +materialized: table

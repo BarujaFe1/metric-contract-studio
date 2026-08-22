@@ -1,0 +1,7 @@
+customer_id,tag
+C1,vip
+C1,beta
+C2,churn-risk
+C3,vip
+C3,newsletter
+C3,beta
