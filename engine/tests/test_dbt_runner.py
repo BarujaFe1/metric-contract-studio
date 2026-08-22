@@ -80,3 +80,13 @@ def test_build_failure_raises_with_output_tail(tmp_path: Path) -> None:
         build_project(project_dir=broken, work_dir=tmp_path, name="broken")
 
     assert "does_not_exist" in str(excinfo.value)
+
+
+def test_materialize_ref_falls_back_when_ref_lacks_scaffold(tmp_path: Path) -> None:
+    from metricguard.dbt_runner import materialize_ref
+
+    # e6d0920 is the recovered main BEFORE fixtures existed.
+    dest = materialize_ref(REPO_ROOT, "e6d0920", tmp_path / "base")
+
+    assert (dest / "fixtures" / "dbt_demo" / "dbt_project.yml").exists()
+    assert (dest / "contracts" / "metrics.yml").exists()

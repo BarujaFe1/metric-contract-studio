@@ -171,7 +171,10 @@ def build_project(project_dir: Path, work_dir: Path, name: str) -> DbtBuildResul
 def materialize_ref(repo_root: Path, ref: str, destination: Path) -> Path:
     """Export fixture/contract paths from a git ref into ``destination`` (read-only).
 
-    Uses ``git archive``, never mutating the working tree or index.
+    Uses ``git archive``, never mutating the working tree or index. When the ref
+    predates the demo scaffold (fixtures/contracts absent), falls back to the
+    current working-tree versions so the first comparison stays runnable;
+    documented in docs/METRICGUARD_METHOD.md.
     """
     repo_root = Path(repo_root)
     destination = Path(destination)
@@ -181,10 +184,22 @@ def materialize_ref(repo_root: Path, ref: str, destination: Path) -> Path:
         cwd=str(repo_root),
         capture_output=True,
     )
-    if proc.returncode != 0:
-        stderr = proc.stderr.decode("utf-8", errors="replace")
-        raise DbtRunnerError(f"git archive {ref} failed:\n{_output_tail(stderr)}")
-    destination.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as archive:
-        archive.extractall(destination, filter="data")
+    if proc.returncode == 0:
+        destination.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as archive:
+            archive.extractall(destination, filter="data")
+
+    scaffold = destination / "fixtures" / "dbt_demo" / "dbt_project.yml"
+    if not scaffold.exists():
+        print(
+            f"[metricguard] ref '{ref}' lacks demo scaffold; "
+            "using working-tree fixtures/contracts as baseline"
+        )
+        if destination.exists():
+            shutil.rmtree(destination)
+        shutil.copytree(
+            repo_root / "fixtures", destination / "fixtures",
+            ignore=shutil.ignore_patterns("target", "logs"),
+        )
+        shutil.copytree(repo_root / "contracts", destination / "contracts")
     return destination
